@@ -47,6 +47,11 @@ public class OpMode extends LinearOpMode {
         motorBL.setDirection(DcMotor.Direction.REVERSE);
         motorBR.setDirection(DcMotor.Direction.FORWARD);
 
+        motorFL.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        motorFR.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        motorBL.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        motorBR.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+
         //shooterL.setDirection(DcMotor.Direction.REVERSE);
         //shooterR.setDirection(DcMotor.Direction.FORWARD);
 
@@ -79,12 +84,16 @@ public class OpMode extends LinearOpMode {
             imu.resetYaw();
         }
 
+        boolean previousA = false;
+
         while (opModeIsActive()) {
 
             // Reset IMU heading when button A or options is pressed
-            if (gamepad1.a || gamepad1.options) {
+            boolean currentA = gamepad1.a || gamepad1.options;
+            if (currentA && !previousA) {
                 imu.resetYaw();
             }
+            previousA = currentA;
 
             // Apply deadzones to joystick values
             double y = -applyDeadzone(gamepad1.left_stick_y);
