@@ -85,24 +85,39 @@ public class OpMode extends LinearOpMode {
         }
 
         boolean previousA = false;
+        boolean previousX = false;
+        boolean isTank = false;
 
         while (opModeIsActive()) {
 
-            // Reset IMU heading when button A or options is pressed
+            // Reset IMU heading when button A or Options is pressed
             boolean currentA = gamepad1.a || gamepad1.options;
             if (currentA && !previousA) {
                 imu.resetYaw();
             }
             previousA = currentA;
 
-            // Apply deadzones to joystick values
-            double y = -applyDeadzone(gamepad1.left_stick_y);
-            double x = applyDeadzone(gamepad1.left_stick_x);
-            double rotation = applyDeadzone(gamepad1.right_stick_x) * 0.5;
+            // Toggle Tank Drive mode when button X is pressed
+            boolean currentX = gamepad1.x;
+            if (currentX && !previousX) {
+                isTank = !isTank;
+            }
+            previousX = currentX;
 
-            // Drive: default field-centric, hold left_bumper for robot-centric
-            boolean robotCentric = gamepad1.left_bumper;
-            drive.drive(y, x, rotation, gamepad1, robotCentric);
+            if (isTank) {
+                // Tank Drive Mode (Left stick Y = left side, Right stick Y = right side)
+                double leftPower = -applyDeadzone(gamepad1.left_stick_y);
+                double rightPower = -applyDeadzone(gamepad1.right_stick_y);
+                drive.driveTank(leftPower, rightPower);
+            } else {
+                // Mecanum Drive Mode (Field-centric by default, hold left_bumper for robot-centric)
+                double y = -applyDeadzone(gamepad1.left_stick_y);
+                double x = applyDeadzone(gamepad1.left_stick_x);
+                double rotation = applyDeadzone(gamepad1.right_stick_x) * 0.5;
+
+                boolean robotCentric = gamepad1.left_bumper;
+                drive.drive(y, x, rotation, gamepad1, robotCentric);
+            }
 
             // Intake & Shooter
             //intakeSystem.handleIntake(gamepad2);
@@ -110,7 +125,7 @@ public class OpMode extends LinearOpMode {
 
             // Telemetry
             telemetry.addData("Heading (deg)", "%.2f", imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES));
-            telemetry.addData("Drive Mode", robotCentric ? "Robot-Centric" : "Field-Centric");
+            telemetry.addData("Drive Mode", isTank ? "Tank Drive" : (gamepad1.left_bumper ? "Robot-Centric Mecanum" : "Field-Centric Mecanum"));
             telemetry.update();
         }
 
@@ -168,6 +183,14 @@ public class OpMode extends LinearOpMode {
             motorFR.setPower(fr / max);
             motorBL.setPower(bl / max);
             motorBR.setPower(br / max);
+        }
+
+        public void driveTank(double leftPower, double rightPower) {
+            double max = Math.max(1.0, Math.max(Math.abs(leftPower), Math.abs(rightPower)));
+            motorFL.setPower(leftPower / max);
+            motorBL.setPower(leftPower / max);
+            motorFR.setPower(rightPower / max);
+            motorBR.setPower(rightPower / max);
         }
     }
 
