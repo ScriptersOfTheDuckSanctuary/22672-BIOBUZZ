@@ -14,9 +14,12 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 public class OpMode extends LinearOpMode {
 
     // Hardware
-    DcMotor motorFL, motorFR, motorBL, motorBR;
-    //DcMotor shooterL;
-    //DcMotor shooterR;
+    DcMotor motorFL;
+    DcMotor motorFR;
+    DcMotor motorBL;
+    DcMotor motorBR;
+    static DcMotor intake;
+    static DcMotor shooter;
     IMU imu;
 
     //AprilTagProcessor aprilTag;
@@ -37,10 +40,8 @@ public class OpMode extends LinearOpMode {
         motorFR = hardwareMap.get(DcMotor.class, "motorFR");
         motorBL = hardwareMap.get(DcMotor.class, "motorBL");
         motorBR = hardwareMap.get(DcMotor.class, "motorBR");
-        //shooterL = hardwareMap.get(DcMotor.class, "shooterL");
-        //shooterR = hardwareMap.get(DcMotor.class, "shooterR");
-
-        //CRServo intake = hardwareMap.get(CRServo.class, "Intake");
+        intake = hardwareMap.get(DcMotor.class, "intake");
+        shooter = hardwareMap.get(DcMotor.class, "shooter");
 
         motorFL.setDirection(DcMotor.Direction.REVERSE);
         motorFR.setDirection(DcMotor.Direction.FORWARD);
@@ -86,7 +87,9 @@ public class OpMode extends LinearOpMode {
 
         boolean previousA = false;
         boolean previousX = false;
+        boolean previousX2 = false;
         boolean isTank = false;
+        boolean isStickP2 = true;
 
         while (opModeIsActive()) {
 
@@ -104,6 +107,13 @@ public class OpMode extends LinearOpMode {
             }
             previousX = currentX;
 
+            // Toggle between using triggers and bumpers and the joysticks
+            boolean currentX2 = gamepad2.x;
+            if (currentX2 && !previousX2) {
+                isStickP2 = !isStickP2;
+            }
+            previousX2 = currentX2;
+
             if (isTank) {
                 // Tank Drive Mode (Left stick Y = left side, Right stick Y = right side)
                 double leftPower = -applyDeadzone(gamepad1.left_stick_y);
@@ -120,12 +130,13 @@ public class OpMode extends LinearOpMode {
             }
 
             // Intake & Shooter
-            //intakeSystem.handleIntake(gamepad2);
-            //shooterSystem.handleShooter(gamepad2);
+            intakeSystem.handleIntake(gamepad2, isStickP2);
+            shooterSystem.handleShooter(gamepad2, isStickP2);
 
             // Telemetry
             telemetry.addData("Heading (deg)", "%.2f", imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES));
             telemetry.addData("Drive Mode", isTank ? "Tank Drive" : (gamepad1.left_bumper ? "Robot-Centric Mecanum" : "Field-Centric Mecanum"));
+            telemetry.addData("Intake and Shooter Mode", isStickP2 ? "Stick Mode" : "Trigger Mode");
             telemetry.update();
         }
 
@@ -194,18 +205,19 @@ public class OpMode extends LinearOpMode {
         }
     }
 
-    /*private static class IntakeSubsystem {
-        private final CRServo intake;
+    private static class intakeSystem {
 
-        public IntakeSubsystem(CRServo intake) {
-            this.intake = intake;
-        }
+        public static void handleIntake(Gamepad gamepad, boolean isStickP2) {
+            double power;
 
-        public void handleIntake(Gamepad gamepad) {
-            double power = gamepad.left_trigger;
+            if (isStickP2) {
+                power = gamepad.left_stick_y;
+            } else {
+                power = gamepad.left_trigger;
 
-            if (gamepad.left_bumper) {
-                power = -power;
+                if (gamepad.left_bumper) {
+                    power = -power;
+                }
             }
 
             intake.setPower(power);
@@ -213,19 +225,23 @@ public class OpMode extends LinearOpMode {
     }
 
 
-    private static class ShooterSubsystem {
-        DcMotor shooterL, shooterR;
+    private static class shooterSystem {
 
-        public ShooterSubsystem(DcMotor l, DcMotor r) {
-            this.shooterL = l;
-            this.shooterR = r;
-        }
+        public static void handleShooter(Gamepad gamepad, boolean isStickP2) {
 
-        public void handleShooter(Gamepad gamepad) {
             double power;
-            power = gamepad.right_trigger > 0 ? -0.55 : 0;
-            shooterL.setPower(power);
-            shooterR.setPower(power);
+
+            if (isStickP2) {
+                power = gamepad.right_stick_y;
+            } else {
+                power = gamepad.right_trigger;
+
+                if (gamepad.right_bumper) {
+                    power = -power;
+                }
+            }
+
+            shooter.setPower(power);
         }
-    }*/
+    }
 }
